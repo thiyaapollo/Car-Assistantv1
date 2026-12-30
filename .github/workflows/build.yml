@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: unzip -o MyADAS.zip
+      - run: >
+          pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu
+          torch==2.5.1+cpu torchvision==0.20.1+cpu ultralytics==8.3.50
+          tensorflow==2.17.0 tf_keras==2.17.0 "numpy<2" onnx==1.17.0 onnx2tf==1.22.3
+          onnxslim onnxruntime==1.20.1 sng4onnx onnx_graphsurgeon
+          ai-edge-litert==1.2.0 tflite_support psutil
+      - run: pip list | grep -iE "torch|onnx|tensorflow"
+      - run: cd MyADAS && python export_model.py
+      - run: cd MyADAS && gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyADAS-apk
+          path: MyADAS/app/build/outputs/apk/debug/app-debug.apk
